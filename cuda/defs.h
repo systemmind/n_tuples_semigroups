@@ -9067,3 +9067,13 @@ template<size_t set_sz, size_t tables_sz>
 static inline auto semigroupsSetFile(){
   return std::string("semigroups_set_") + std::to_string(set_sz) + "x" + std::to_string(tables_sz) + ".dat";
 }
+
+template<size_t set_sz, size_t tables_sz>
+static inline auto tablesIndexesFile(){
+  return std::string("tables_indexes_") + std::to_string(set_sz) + "x" + std::to_string(tables_sz) + ".dat";
+}
+
+template<size_t set_sz, size_t tables_sz>
+static inline auto semigroupsIndexesFile(){
+  return std::string("semigroups_indexes_") + std::to_string(set_sz) + "x" + std::to_string(tables_sz) + ".dat";
+}
