@@ -11,6 +11,7 @@
 #include "../common/set_dat.h"
 #include "../common/set_bin_io.hpp"
 #include "../common/set_of_sets_bin_io.hpp"
+#include "../common/array_bin_io.hpp"
 
 
 #ifndef GPU_SHADERS_COUNT
@@ -36,8 +37,8 @@ static uint32_t thread_tables_indexes[TABLES_INDEXES_SZ];
 static std::vector<TableType<SET_SIZE>::type> all_tables;
 static std::set<uint32_t> in_tables_indexes_set;
 static std::set<uint32_t> out_tables_indexes_set;
-static std::set<std::set<uint32_t>> in_semigroups_indexes_set;
-static std::set<std::set<uint32_t>> out_semigroups_indexes_set;
+static std::vector<std::array<uint32_t, TABLES_COUNT>> in_semigroups_indexes_set;
+static std::vector<std::array<uint32_t, TABLES_COUNT>> out_semigroups_indexes_set;
 static uint64_t total_semigroups_count;
 
 static struct GPUContext
@@ -124,19 +125,28 @@ void handleGPUResults()
 
     if (results[i] & 0x01)
     {
-      #if SET_SIZE < 5
-      std::set<uint32_t> semigroup;
-      #endif
       for (size_t j=i*TABLES_COUNT; j<(i*TABLES_COUNT + TABLES_COUNT); j++)
       {
         out_tables_indexes_set.insert(thread_tables_indexes[j]);
-        #if SET_SIZE < 5
-        semigroup.insert(thread_tables_indexes[j]);
-        #endif
       }
 
-      #if SET_SIZE < 5
-      out_semigroups_indexes_set.insert(semigroup);
+      #if SET_SIZE < 5 || true
+      out_semigroups_indexes_set.push_back({
+          thread_tables_indexes[i*TABLES_COUNT+0],
+          thread_tables_indexes[i*TABLES_COUNT+1]
+        #if TABLES_COUNT > 2
+        , thread_tables_indexes[i*TABLES_COUNT+2]
+        #endif
+        #if TABLES_COUNT > 3
+        , thread_tables_indexes[i*TABLES_COUNT+3]
+        #endif
+        #if TABLES_COUNT > 4
+        , thread_tables_indexes[i*TABLES_COUNT+4]
+        #endif
+        #if TABLES_COUNT > 5
+        #error Not defined!
+        #endif
+      });
       #endif
 
       total_semigroups_count++;
@@ -230,6 +240,8 @@ __global__ void processGPU(GPUContext ctx)
 
 void launchGPUCalc(size_t tables_indexes_sz)
 {
+  auto start_thread = std::chrono::high_resolution_clock::now();
+
   // load tables indexes to GPU memory
   uint32_t* gpu_tables_indexes;
   const size_t tables_indexes_bytes_sz = tables_indexes_sz*sizeof(gpu_tables_indexes[0]);
@@ -257,23 +269,21 @@ void launchGPUCalc(size_t tables_indexes_sz)
   cudaMalloc(&results, results_bytes_sz);
   cudaMemset(results, 0xab, results_bytes_sz);
   gpu_context.results = results;
-  gpu_context.results_sz = results_bytes_sz/*/sizeof(uint32_t)*/;
+  gpu_context.results_sz = results_bytes_sz;
 
   dim3 blockDim(256, 1, 1); // 256 потоков в блоке
   dim3 gridDim((GPU_TASKS_COUNT + blockDim.x - 1) / blockDim.x, 1, 1); // 114688 блоков
 
-  // std::cout << "launch GPU core" << std::endl;
-
   processGPU<<<gridDim, blockDim>>>(gpu_context);
 
-  // std::cout << "handle GPU results" << std::endl;
   handleGPUResults();
 
-  // std::cout << "free CUDA memory" << std::endl;
   cudaFree(gpu_context.tables_indexes);
   cudaFree(gpu_context.results);
 
-  // std::cout << "exit thread" << std::endl;
+  auto end_thread = std::chrono::high_resolution_clock::now();
+  auto thread_duration = std::chrono::duration_cast<std::chrono::microseconds>(end_thread - start_thread);
+  std::cout << "GPU Thread duration: " << thread_duration.count() / 1000 << "ms" << std::endl;
 }
 
 void createGPUThread(size_t tables_indexes_sz)
@@ -347,8 +357,9 @@ int main(int argc, char** argv)
   std::cout << "read tables indexes from file " << tablesIndexesFile<SET_SIZE, TABLES_COUNT-1>() << std::endl;
   read_set_of_numbers_bin(in_tables_indexes_set, tablesIndexesFile<SET_SIZE, TABLES_COUNT-1>());
 
-  std::cout << "read semigroups indexes from file " << semigroupsIndexesFile<SET_SIZE, TABLES_COUNT-1>() << std::endl;
-  in_semigroups_indexes_set = read_set_of_sets_bin<TABLES_COUNT-1, decltype(in_semigroups_indexes_set)>(semigroupsIndexesFile<SET_SIZE, TABLES_COUNT-1>());
+  auto in_file = semigroupsIndexesFile<SET_SIZE, TABLES_COUNT-1>();
+  std::cout << "read semigroups indexes from file " << in_file << std::endl;
+  in_semigroups_indexes_set = read_vector_of_arrays<TABLES_COUNT>(in_file);
   #else
   for (size_t i=0; i<all_tables.size(); ++i)
     in_tables_indexes_set.insert(i);
@@ -381,7 +392,7 @@ int main(int argc, char** argv)
           {
           #endif
 
-            #if TABLES_COUNT > 2
+            #if 0 && TABLES_COUNT > 2
             if (!all_subsets_in_semigroups(
               in_semigroups_indexes_set,
               in_tables_indexes_vector[i], in_tables_indexes_vector[j], in_tables_indexes_vector[k]
@@ -490,7 +501,7 @@ int main(int argc, char** argv)
   delete[] tables_indexes;
 
   std::cout << "total " << TABLES_COUNT << "-strict semigroups found: " << total_semigroups_count
-#if SET_SIZE < 5
+#if SET_SIZE < 5 || true
   << ", semigroup set size=" << out_semigroups_indexes_set.size()
 #endif
   << std::endl;
@@ -499,7 +510,9 @@ int main(int argc, char** argv)
 
   //std::vector<TableType<SET_SIZE>::type> vect(rest_tables.begin(), rest_tables.end());
   //save_array(vect, tablesUnsortedFile<SET_SIZE, TABLES_COUNT>());
-  write_set_of_numbers_bin(out_tables_indexes_set, tablesIndexesFile<SET_SIZE, TABLES_COUNT>());
+  auto out_file = tablesIndexesFile<SET_SIZE, TABLES_COUNT>();
+  std::cout << "save set of tables indexes to the file: " << out_file << std::endl;
+  write_set_of_numbers_bin(out_tables_indexes_set, out_file);
 
   #if SET_SIZE < 4
   for (auto& g : out_semigroups_indexes_set)
@@ -521,7 +534,9 @@ int main(int argc, char** argv)
   }
   #endif
 
-  #if SET_SIZE < 5
-  write_set_of_sets_bin(out_semigroups_indexes_set, semigroupsIndexesFile<SET_SIZE, TABLES_COUNT>());
+  #if SET_SIZE < 5 || true
+  out_file = semigroupsIndexesFile<SET_SIZE, TABLES_COUNT>();
+  std::cout << "save out semigrous set to file: " << out_file << std::endl;
+  write_vector_of_arrays(out_semigroups_indexes_set, out_file);
   #endif
 }
