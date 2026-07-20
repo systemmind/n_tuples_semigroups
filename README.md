@@ -243,7 +243,7 @@ semigroups_sorted_indexes_5x2.dat
 nvcc ../cuda/main.cu -o cuda_5x3 -O4 -DSET_SIZE=5 -DTABLES_COUNT=3
 g++ ../tables/sort_semigroups.cpp -o sort_semigroups_5x3 -O4 -DSET_SIZE=5 -DTABLES_COUNT=3
 g++ ../tables/n_minus_1_subsets.cpp -o n_minus_1_subsets_5x3 -O4 -DSET_SIZE=5 -DTABLES_COUNT=3
-g++ ../tables/check_n_minus_1_subsets.cpp -o check_n_minus_1_subsets_5x3 -O4 -DSET_SIZE=5 -DTABLES_COUNT=3
+g++ ../tables/check_n_minus_1_subsets.cpp -o check_n_minus_1_subsets_5x2 -O4 -DSET_SIZE=5 -DTABLES_COUNT=2
 ```
 
 Запускаем утилиты:
@@ -269,20 +269,32 @@ subsets_indexes_5x2.dat
 # Дополнительные утилиты
 Компиляция
 ```sh
+g++ ../tables/calc_rest_subsets.cpp -o calc_rest_subsets_4x2 -O4 -std=c++20 -DSET_SIZE=4 -DTABLES_COUNT=2
 g++ ../tables/calc_rest_subsets.cpp -o calc_rest_subsets_4x3 -O4 -std=c++20 -DSET_SIZE=4 -DTABLES_COUNT=3
 g++ ../tables/calc_rest_subsets.cpp -o calc_rest_subsets_4x4 -O4 -std=c++20 -DSET_SIZE=4 -DTABLES_COUNT=4
+g++ ../tables/calc_rest_subsets.cpp -o calc_rest_subsets_5x2 -O4 -std=c++20 -DSET_SIZE=5 -DTABLES_COUNT=2
 g++ ../tables/calc_rest_subsets.cpp -o calc_rest_subsets_5x3 -O4 -std=c++20 -DSET_SIZE=5 -DTABLES_COUNT=3
 g++ ../tables/calc_rest_subsets.cpp -o calc_rest_subsets_5x4 -O4 -std=c++20 -DSET_SIZE=5 -DTABLES_COUNT=4
-g++ ../tables/calc_rest_subsets.cpp -o calc_rest_subsets_5x5 -O4 -std=c++20 -DSET_SIZE=5 -DTABLES_COUNT=5
+```
+
+Запуск
+```sh
+calc_rest_subsets_4x2
+calc_rest_subsets_4x3
+calc_rest_subsets_4x4
+calc_rest_subsets_5x2
+calc_rest_subsets_5x3
+calc_rest_subsets_5x4
 ```
 
 Данные утилиты загружают файлы
 ```
+subsets_indexes_4x2.dat
 subsets_indexes_4x3.dat
 subsets_indexes_4x4.dat
+subsets_indexes_5x2.dat
 subsets_indexes_5x3.dat
 subsets_indexes_5x4.dat
-subsets_indexes_5x5.dat
 ```
 и подсчитывают число уникальных подмножеств операций меньшей мощности. Эти утилиты могут быть полезны, если нужно получить общее число таблиц Кэли для множества найденных кратных полугрупп.
 
