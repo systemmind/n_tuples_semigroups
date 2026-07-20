@@ -1,4 +1,5 @@
 #include <iostream>
+#include <cstdint>
 #include <fstream>
 #include <stdexcept>
 #include "table_generator.h"

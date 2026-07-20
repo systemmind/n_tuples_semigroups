@@ -25,7 +25,7 @@ typedef std::array<std::array<uint8_t, SET_3>, SET_3> table_3_t;
 typedef std::array<std::array<uint8_t, SET_4>, SET_4> table_4_t;
 typedef std::array<std::array<uint8_t, SET_5>, SET_5> table_5_t;
 
-
+#if 0
 static std::array<table_2_t, TABLES_COUNT_OF_SET_2> tables_2 = {{
   {{
     {{  0,  0 }},
@@ -9025,6 +9025,7 @@ constexpr inline static auto getTable()
 {
   return std::get<sz-2>(std::make_tuple(tables_2, tables_3, tables_4, tables_5));
 }
+#endif
 
 template<size_t n>
 struct TableType
@@ -9066,4 +9067,24 @@ static inline auto tablesUnsortedFile(){
 template<size_t set_sz, size_t tables_sz>
 static inline auto semigroupsSetFile(){
   return std::string("semigroups_set_") + std::to_string(set_sz) + "x" + std::to_string(tables_sz) + ".dat";
+}
+
+template<size_t set_sz, size_t tables_sz>
+static inline auto tablesIndexesFile(){
+  return std::string("tables_indexes_") + std::to_string(set_sz) + "x" + std::to_string(tables_sz) + ".dat";
+}
+
+template<size_t set_sz, size_t tables_sz>
+static inline auto semigroupsIndexesFile(){
+  return std::string("semigroups_indexes_") + std::to_string(set_sz) + "x" + std::to_string(tables_sz) + ".dat";
+}
+
+template<size_t set_sz, size_t tables_sz>
+static inline auto semigroupsSortedIndexesFile(){
+  return std::string("semigroups_sorted_indexes_") + std::to_string(set_sz) + "x" + std::to_string(tables_sz) + ".dat";
+}
+
+template<size_t set_sz, size_t tables_sz>
+static inline auto subsetsIndexesFile(){
+  return std::string("subsets_indexes_") + std::to_string(set_sz) + "x" + std::to_string(tables_sz) + ".dat";
 }

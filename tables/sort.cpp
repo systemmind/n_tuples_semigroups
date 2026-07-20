@@ -26,7 +26,7 @@ int main(int argc, char** argv)
 
   if (pos == std::string::npos)
   {
-    std::cerr << "input filename does not containe _unsorted_ substring" << std::endl;
+    std::cerr << "input filename does not contain _unsorted_ substring" << std::endl;
     return -1;
   }
 
